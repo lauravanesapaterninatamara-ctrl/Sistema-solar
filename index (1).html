@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museo del Sistema Solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Concepto: un museo de noche. Cabecera con pasaporte de sellos, salas como pestañas deslizables, una sala visible a la vez. */
+:root {
+  --bg: #0b1020;
+  --surface: #141c38;
+  --surface-2: #1d2850;
+  --line: #2c3868;
+  --fg: #eef1fb;
+  --muted: #aab3d4;
+  --sun: #ffb627;
+  --teal: #3ad1c0;
+  --coral: #ff6b5b;
+  --violet: #a597ff;
+  --ink-on-accent: #10152b;
+  --font-display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 880px; margin: 0 auto; min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 7vw, 3.1rem); font-weight: 800; }
+h2 { font-size: clamp(1.5rem, 4.5vw, 2rem); font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+/* Cabecera */
+header { padding-top: 28px; display: grid; gap: 14px; }
+.eyebrow { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .78rem; color: var(--sun); }
+.lead { color: var(--muted); max-width: 52ch; }
+.passport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.passport b { font-family: var(--font-display); font-size: 1rem; }
+.stamps { display: flex; gap: 8px; }
+.stamp { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; font-size: .8rem; color: transparent; transition: background .25s, border-color .25s; }
+.stamp.on { background: var(--sun); border: 2px solid var(--sun); color: var(--ink-on-accent); font-weight: 800; }
+.passport .count { color: var(--muted); font-size: .92rem; }
+.done { display: none; background: var(--teal); color: var(--ink-on-accent); border-radius: 12px; padding: 10px 14px; font-weight: 700; }
+.done.show { display: block; }
+
+/* Salas (pestañas) */
+nav { margin: 22px 0 18px; }
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; }
+.tab { flex: 0 0 auto; scroll-snap-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; font-weight: 700; white-space: nowrap; }
+.tab[aria-selected="true"] { background: var(--sun); border-color: var(--sun); color: var(--ink-on-accent); }
+.room { display: grid; gap: 20px; }
+.room-head { display: grid; gap: 6px; }
+.room-head p { color: var(--muted); max-width: 60ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; min-width: 0; }
+
+/* Sala 1: Sol */
+.sun-stage { display: grid; grid-template-columns: 150px 1fr; gap: 20px; align-items: center; }
+.sun-ball { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8 0%, #ffcf4a 35%, #ff9d1c 70%, #f4701a 100%); box-shadow: 0 0 60px 14px rgba(255,170,40,.35); animation: glow 4s ease-in-out infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 80px 22px rgba(255,170,40,.5); } }
+.flips { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.flip { text-align: left; background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-height: 130px; display: grid; align-content: space-between; gap: 10px; }
+.flip .q { font-weight: 700; }
+.flip .hint { font-size: .85rem; color: var(--sun); font-weight: 700; }
+.flip .a { display: none; }
+.flip[aria-pressed="true"] { background: var(--sun); color: var(--ink-on-accent); border-color: var(--sun); }
+.flip[aria-pressed="true"] .q, .flip[aria-pressed="true"] .hint { display: none; }
+.flip[aria-pressed="true"] .a { display: block; font-weight: 700; }
+.flip .a small { display: block; font-weight: 600; margin-top: 6px; opacity: .85; }
+
+/* Sala 2: planetas */
+.picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px 7px 8px; font-weight: 700; }
+.pick i { width: 20px; height: 20px; border-radius: 50%; display: block; }
+.pick[aria-pressed="true"] { border-color: var(--sun); box-shadow: 0 0 0 2px var(--sun); }
+.pcard { display: grid; grid-template-columns: 200px 1fr; gap: 18px; align-items: start; }
+.pbig { width: 200px; max-width: 100%; }
+.size .art { display: flex; align-items: center; justify-content: center; }
+.data { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.data div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.data dt { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.data dd { margin: 2px 0 0; font-weight: 700; }
+.fact { margin-top: 14px; border-left: 4px solid var(--teal); padding-left: 12px; }
+
+/* Sala 3: tamaños */
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; border: 1px solid var(--line); }
+.seg button { background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 700; }
+.seg button[aria-pressed="true"] { background: var(--teal); color: var(--ink-on-accent); }
+.sizes { display: flex; align-items: flex-end; gap: 22px; overflow-x: auto; padding: 16px 4px 10px; min-height: 230px; }
+.size { flex: 0 0 auto; display: grid; justify-items: center; gap: 8px; }
+.size i { display: block; border-radius: 50%; }
+.size span { font-weight: 700; font-size: .9rem; }
+.size small { color: var(--muted); font-size: .78rem; }
+
+/* Sala 4: órbitas */
+.orbit-box { background: #080c1a; border: 1px solid var(--line); border-radius: 18px; padding: 8px; }
+canvas { display: block; width: 100%; border-radius: 12px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 12px; }
+.btn { background: var(--sun); color: var(--ink-on-accent); border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 800; }
+.speed { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; }
+.speed input { flex: 1; min-width: 0; accent-color: var(--sun); }
+.laps { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px 14px; margin-top: 14px; font-variant-numeric: tabular-nums; }
+.laps div { display: flex; align-items: center; gap: 8px; }
+.laps i { width: 12px; height: 12px; border-radius: 50%; display: block; flex: 0 0 auto; }
+.laps b { margin-left: auto; }
+.note { color: var(--muted); font-size: .9rem; }
+
+/* Sala 5: gravedad */
+.field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.field input { width: 6.5rem; background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 700; }
+.verdict { font-family: var(--font-display); font-size: clamp(1.3rem, 5vw, 1.8rem); font-weight: 700; margin-top: 4px; }
+.verdict em { font-style: normal; color: var(--sun); }
+.bars { display: grid; gap: 8px; margin-top: 8px; }
+.bar { display: grid; grid-template-columns: 78px 1fr 64px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.bar .track { background: var(--surface-2); border-radius: 8px; height: 18px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 8px; background: var(--violet); transition: width .35s; }
+.bar.sel .fill { background: var(--sun); }
+.bar.sel b { color: var(--sun); }
+.bar b { text-align: right; }
+
+/* Sala 6: preguntas */
+.qprog { color: var(--muted); font-weight: 700; font-size: .9rem; }
+.opts { display: grid; gap: 10px; margin-top: 14px; }
+.opt { text-align: left; background: var(--surface-2); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; font-weight: 700; }
+.opt.ok { border-color: var(--teal); background: rgba(58,209,192,.16); }
+.opt.bad { border-color: var(--coral); background: rgba(255,107,91,.16); }
+.opt:disabled { cursor: default; color: var(--fg); }
+.why { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.score { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; color: var(--sun); }
+
+.stack > * + * { margin-top: 12px; }
+.pick:disabled { opacity: .75; cursor: default; }
+footer { margin-top: 36px; color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 520px) {
+  .sun-stage { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .pcard { grid-template-columns: 1fr; justify-items: center; }
+  .bar { grid-template-columns: 64px 1fr 56px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun-ball { animation: none; }
+  .bar .fill { transition: none; }
+}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Museo virtual para primaria</div>
+    <h1>Museo del Sistema Solar</h1>
+    <p class="lead">Recorre las seis salas, toca, mueve y descubre cómo es el vecindario del Sol. Cada sala que visites te da un sello en tu pasaporte.</p>
+    <div class="passport" aria-live="polite">
+      <b>Mi pasaporte</b>
+      <div class="stamps" id="stamps"></div>
+      <span class="count" id="stampCount">0 de 6 sellos</span>
+    </div>
+    <div class="done" id="done">¡Visitaste todo el museo! Ahora prueba la sala de preguntas si aún no la terminaste.</div>
+  </header>
+
+  <nav aria-label="Salas del museo">
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </nav>
+
+  <main>
+    <!-- Sala 1 -->
+    <section class="room" id="room-sol" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 1 · El Sol</h2>
+        <p>Todo el sistema solar gira alrededor de una estrella. Toca cada tarjeta para descubrir su secreto.</p>
+      </div>
+      <div class="panel sun-stage">
+        <div class="sun-ball" role="img" aria-label="Dibujo del Sol, una bola de luz naranja y amarilla"></div>
+        <p>El Sol es una estrella, igual que las que vemos de noche, pero mucho más cerca. Nos da luz y calor, y por eso hay vida en la Tierra.</p>
+      </div>
+      <div class="flips" id="flips"></div>
+      <div class="panel challenge stack" data-ch="sol"></div>
+    </section>
+
+    <!-- Sala 2 -->
+    <section class="room" id="room-planetas" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 2 · Los ocho planetas</h2>
+        <p>Elige un planeta para ver su ficha. Están ordenados desde el más cercano al Sol.</p>
+      </div>
+      <div class="picker" id="picker"></div>
+      <div class="panel pcard" id="pcard"></div>
+      <div class="panel stack" id="orderBox">
+        <h3>Reto 1 · Ordena los planetas</h3>
+        <p class="note">Toca los planetas del más cercano al más lejano del Sol.</p>
+        <div class="picker" id="ordBtns"></div>
+        <p class="verdict" id="ordMsg" aria-live="polite" style="font-size:1.1rem"></p>
+        <button type="button" class="btn" id="ordReset">Mezclar de nuevo</button>
+      </div>
+      <div class="panel stack" id="clsBox"></div>
+    </section>
+
+    <!-- Sala 3 -->
+    <section class="room" id="room-tamanos" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 3 · ¿Quién es más grande?</h2>
+        <p>Los planetas están dibujados a la misma escala. Desliza hacia el lado para verlos todos.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Escala de tamaños">
+        <button type="button" id="scaleAll" aria-pressed="true">Todos juntos</button>
+        <button type="button" id="scaleRock" aria-pressed="false">Rocosos de cerca</button>
+      </div>
+      <div class="panel">
+        <div class="sizes" id="sizes"></div>
+        <p class="note" id="sizeNote"></p>
+      </div>
+      <div class="panel challenge stack" data-ch="tamanos"></div>
+    </section>
+
+    <!-- Sala 4 -->
+    <section class="room" id="room-orbitas" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 4 · Las órbitas</h2>
+        <p>Cada planeta da vueltas alrededor del Sol a su propio ritmo. Las distancias están a escala real y la Tierra tarda 365 días en dar una vuelta. Cambia la velocidad del tiempo y mira quién llega más rápido.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Vista de las órbitas">
+        <button type="button" id="viewAll" aria-pressed="true">Todo el sistema</button>
+        <button type="button" id="viewInner" aria-pressed="false">Planetas internos</button>
+      </div>
+      <div class="orbit-box"><canvas id="orbit" aria-label="Animación de los ocho planetas girando alrededor del Sol" role="img"></canvas></div>
+      <div class="controls">
+        <button type="button" class="btn" id="playBtn">Pausar</button>
+        <label class="speed">Tiempo
+          <input type="range" id="speed" min="1" max="1000" value="40" aria-describedby="speedTxt">
+        </label>
+        <span class="note" id="speedTxt"></span>
+      </div>
+      <p class="note" id="elapsed"></p>
+      <div class="panel">
+        <h3>Vueltas completas al Sol</h3>
+        <div class="laps" id="laps"></div>
+        <p class="note" style="margin-top:12px">Las distancias y los tiempos son reales: Neptuno está 30 veces más lejos del Sol que la Tierra. El tamaño del Sol y de los planetas no está a escala, porque a esa escala no se verían. Usa "Planetas internos" para acercarte a los cuatro más cercanos al Sol.</p>
+      </div>
+      <div class="panel challenge stack" data-ch="orbitas"></div>
+    </section>
+
+    <!-- Sala 5 -->
+    <section class="room" id="room-peso" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 5 · ¿Cuánto pesarías?</h2>
+        <p>La gravedad cambia en cada mundo. Escribe tu peso en la Tierra y elige adónde viajar.</p>
+      </div>
+      <div class="panel">
+        <div class="field">
+          <label for="kg"><b>Mi peso en la Tierra</b></label>
+          <input id="kg" type="number" inputmode="decimal" min="1" max="200" step="0.5" value="30"> <span>kg</span>
+        </div>
+        <div class="picker" id="worlds" style="margin-top:14px"></div>
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+        <div class="bars" id="bars"></div>
+        <p class="note" style="margin-top:12px">Tu masa no cambia, solo cambia cuánto te jala el planeta. Por eso en la Luna puedes dar saltos enormes.</p>
+      </div>
+      <div class="panel challenge stack" data-ch="peso"></div>
+    </section>
+
+    <!-- Sala 6 -->
+    <section class="room" id="room-quiz" role="tabpanel" hidden>
+      <div class="room-head">
+        <h2>Sala 6 · Prueba de astronautas</h2>
+        <p>Seis preguntas con lo que viste en el museo. Si no recuerdas algo, vuelve a la sala y mira otra vez.</p>
+      </div>
+      <div class="panel" id="quiz"></div>
+    </section>
+  </main>
+
+  <footer>Datos aproximados, redondeados para facilitar su lectura. Anillos de Saturno: <a href="https://science.nasa.gov/mission/cassini/science/rings/" target="_blank" rel="noopener" style="color:var(--sun)">NASA</a>.<br>Este museo es de dominio público (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.es" target="_blank" rel="noopener" style="color:var(--sun)">CC0 1.0</a>): puedes copiarlo, modificarlo y compartirlo sin pedir permiso.</footer>
+</div>
+
+<script>
+(function () {
+  var fmt = function (n, d) { return n.toLocaleString('es-CO', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: d == null ? 0 : d }); };
+
+  var P = [
+    { id: 'mercurio', n: 'Mercurio', c: '#b8b2a7', diam: 4879, dist: 58, days: 88, day: '59 días terrestres', year: '88 días', temp: 'de -180 °C a 430 °C', moons: '0', g: 0.38, type: 'Rocoso', fact: 'Es el planeta más pequeño y el más rápido: da una vuelta al Sol en solo 88 días.' },
+    { id: 'venus', n: 'Venus', c: '#e8c27a', diam: 12104, dist: 108, days: 225, day: '243 días terrestres', year: '225 días', temp: 'unos 465 °C', moons: '0', g: 0.91, type: 'Rocoso', fact: 'Allí un día dura más que un año. Es el planeta más caliente, aunque no sea el más cercano al Sol.' },
+    { id: 'tierra', n: 'Tierra', c: '#4aa3ff', diam: 12742, dist: 150, days: 365.25, day: '24 horas', year: '365 días', temp: 'promedio de 15 °C', moons: '1', g: 1, type: 'Rocoso', fact: 'Es el único lugar donde sabemos que hay vida. Casi tres cuartas partes de su superficie son agua.' },
+    { id: 'marte', n: 'Marte', c: '#e2603f', diam: 6779, dist: 228, days: 687, day: '24 horas y 37 minutos', year: '687 días', temp: 'promedio de -60 °C', moons: '2', g: 0.38, type: 'Rocoso', fact: 'Se ve rojo por el óxido de su suelo. Tiene el volcán más grande del sistema solar, el Monte Olimpo.' },
+    { id: 'jupiter', n: 'Júpiter', c: '#d9a066', diam: 139820, dist: 778, days: 4333, day: '10 horas', year: '12 años terrestres', temp: 'unos -110 °C en las nubes', moons: 'más de 90', g: 2.53, type: 'Gigante gaseoso', fact: 'Es el más grande de todos: caben más de mil Tierras dentro. Su Gran Mancha Roja es una tormenta enorme.' },
+    { id: 'saturno', n: 'Saturno', c: '#e6d29a', diam: 116460, dist: 1427, days: 10759, day: '10 horas y 40 minutos', year: '29 años terrestres', temp: 'unos -140 °C en las nubes', moons: 'más de 200', g: 1.07, type: 'Gigante gaseoso', fact: 'Sus anillos son sobre todo hielo de agua, con algo de roca y polvo. Hay trozos desde granitos hasta como una casa. No son de hierro.' },
+    { id: 'urano', n: 'Urano', c: '#7fe0e6', diam: 50724, dist: 2871, days: 30687, day: '17 horas', year: '84 años terrestres', temp: 'unos -195 °C', moons: '28', g: 0.89, type: 'Gigante de hielo', fact: 'Gira acostado, como una bola rodando de lado. Por eso sus estaciones duran más de 20 años.' },
+    { id: 'neptuno', n: 'Neptuno', c: '#5f7bff', diam: 49244, dist: 4495, days: 60190, day: '16 horas', year: '165 años terrestres', temp: 'unos -200 °C', moons: '16', g: 1.14, type: 'Gigante de hielo', fact: 'Es el más lejano y el de vientos más veloces. Desde que lo descubrieron, apenas completó una vuelta al Sol.' }
+  ];
+  var MOON = { id: 'luna', n: 'Luna', c: '#cfd3de', g: 0.17 };
+
+  /* Adornos del dibujo: anillos (big = Saturno, faint = delgados) y algunas lunas [x, y, radio] */
+  var ART = {
+    tierra: { m: [[70, -50, 8]] },
+    marte: { m: [[64, -42, 4.5], [74, 34, 3.5]] },
+    jupiter: { ring: 'faint', tilt: 0, m: [[-80, -34, 5.5], [78, -48, 4.5], [86, 14, 6.5], [-86, 44, 5]] },
+    saturno: { ring: 'big', tilt: -18, m: [[60, -72, 6], [-86, 64, 4.5], [88, 62, 3.5]] },
+    urano: { ring: 'faint', tilt: 80, m: [[-82, -52, 5], [80, 38, 4], [-72, 74, 4.5]] },
+    neptuno: { ring: 'faint', tilt: -12, m: [[76, -58, 6.5], [-84, 48, 3.5]] }
+  };
+  var RINGTXT = { mercurio: 'No tiene', venus: 'No tiene', tierra: 'No tiene', marte: 'No tiene', jupiter: 'Sí, muy delgados y débiles', saturno: 'Sí, enormes y brillantes', urano: 'Sí, delgados y oscuros', neptuno: 'Sí, delgados y débiles' };
+  var artN = 0;
+  function art(p, px) {
+    var a = ART[p.id] || {}, id = 'pg' + (artN++), tilt = a.tilt || 0, s = '';
+    var label = 'Dibujo de ' + p.n + (a.ring ? ', con anillos' : '') + (a.m ? (a.ring ? ' y lunas' : ', con lunas') : '');
+    var rings = a.ring === 'big'
+      ? [{ rx: 56, w: 5, c: '#a8976d' }, { rx: 66, w: 8, c: '#d9c28f' }, { rx: 78, w: 6, c: '#e8d9a8' }, { rx: 90, w: 3, c: '#b9a77c' }]
+      : a.ring ? [{ rx: 60, w: 1.6, c: '#cfd3de', o: 0.5 }, { rx: 68, w: 1.2, c: '#cfd3de', o: 0.4 }] : [];
+    function ell(r) { return '<ellipse rx="' + r.rx + '" ry="' + (r.rx * 0.3) + '" fill="none" stroke="' + r.c + '" stroke-width="' + r.w + '" stroke-opacity="' + (r.o || 1) + '"/>'; }
+    function arc(r) { return '<path d="M' + (-r.rx) + ' 0A' + r.rx + ' ' + (r.rx * 0.3) + ' 0 0 0 ' + r.rx + ' 0" fill="none" stroke="' + r.c + '" stroke-width="' + r.w + '" stroke-opacity="' + (r.o || 1) + '"/>'; }
+    s += '<svg viewBox="-100 -100 200 200" width="' + px + '" height="' + px + '" role="img" aria-label="' + label + '" style="display:block;max-width:100%;height:auto">';
+    s += '<defs><radialGradient id="' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>';
+    if (rings.length) s += '<g transform="rotate(' + tilt + ')">' + rings.map(ell).join('') + '</g>';
+    s += '<circle r="40" fill="' + p.c + '"/><circle r="40" fill="url(#' + id + ')"/>';
+    if (rings.length) s += '<g transform="rotate(' + tilt + ')">' + rings.map(arc).join('') + '</g>';
+    (a.m || []).forEach(function (m) { s += '<circle cx="' + m[0] + '" cy="' + m[1] + '" r="' + m[2] + '" fill="#cfd3de" stroke="#7d86a8" stroke-width=".8"/>'; });
+    return s + '</svg>';
+  }
+
+  /* ---------- Salas y pasaporte ---------- */
+  var ROOMS = [
+    { id: 'sol', t: 'Sol' }, { id: 'planetas', t: 'Planetas' }, { id: 'tamanos', t: 'Tamaños' },
+    { id: 'orbitas', t: 'Órbitas' }, { id: 'peso', t: 'Gravedad' }, { id: 'quiz', t: 'Preguntas' }
+  ];
+  var visited = {};
+  var tabsEl = document.getElementById('tabs');
+  var stampsEl = document.getElementById('stamps');
+  ROOMS.forEach(function (r, i) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab'); b.id = 'tab-' + r.id;
+    b.setAttribute('aria-controls', 'room-' + r.id); b.setAttribute('aria-selected', 'false');
+    b.textContent = (i + 1) + '. ' + r.t;
+    b.addEventListener('click', function () { go(r.id); });
+    tabsEl.appendChild(b);
+    var s = document.createElement('span'); s.className = 'stamp'; s.id = 'st-' + r.id; s.textContent = i + 1;
+    s.title = 'Sala ' + (i + 1) + ': ' + r.t;
+    stampsEl.appendChild(s);
+  });
+
+  var orbitRunning = false;
+  function go(id, fromHash) {
+    if (!ROOMS.some(function (r) { return r.id === id; })) id = 'sol';
+    ROOMS.forEach(function (r) {
+      document.getElementById('room-' + r.id).hidden = r.id !== id;
+      document.getElementById('tab-' + r.id).setAttribute('aria-selected', r.id === id ? 'true' : 'false');
+    });
+    if (!fromHash) { try { history.replaceState(null, '', '#' + id); } catch (e) { location.hash = id; } }
+    visited[id] = true;
+    document.getElementById('st-' + id).classList.add('on');
+    var n = Object.keys(visited).length;
+    document.getElementById('stampCount').textContent = n + ' de 6 sellos';
+    document.getElementById('done').classList.toggle('show', n === 6);
+    var active = document.getElementById('tab-' + id);
+    if (active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    orbitRunning = id === 'orbitas';
+    if (orbitRunning) { resizeCanvas(); last = 0; requestAnimationFrame(frame); }
+  }
+  window.addEventListener('hashchange', function () { go(location.hash.replace('#', ''), true); });
+
+  /* ---------- Sala 1: tarjetas ---------- */
+  var FLIPS = [
+    { q: '¿Qué tan grande es el Sol?', a: 'Cabrían más de 1 millón de Tierras dentro.', s: 'Y aun así es una estrella mediana.' },
+    { q: '¿Qué tan caliente está?', a: 'Su superficie está a unos 5.500 °C.', s: 'En el centro pasa de 15 millones de grados.' },
+    { q: '¿Cuánto tarda su luz en llegar?', a: 'Unos 8 minutos.', s: 'Si el Sol se apagara, lo notaríamos 8 minutos después.' },
+    { q: '¿Qué es el Sol en realidad?', a: 'Una bola enorme de gas que brilla.', s: 'Está hecho sobre todo de hidrógeno y helio.' }
+  ];
+  var flipsEl = document.getElementById('flips');
+  FLIPS.forEach(function (f) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'flip'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<span class="q"></span><span class="hint">Toca para ver</span><span class="a"></span>';
+    b.querySelector('.q').textContent = f.q;
+    b.querySelector('.a').innerHTML = f.a + '<small>' + f.s + '</small>';
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); });
+    flipsEl.appendChild(b);
+  });
+
+  /* ---------- Sala 2: fichas ---------- */
+  var pickerEl = document.getElementById('picker'), pcardEl = document.getElementById('pcard');
+  function showPlanet(p) {
+    pcardEl.innerHTML =
+      '<div class="pbig">' + art(p, 200) + '</div>' +
+      '<div><h3>' + p.n + ' <span class="note">· ' + p.type + '</span></h3>' +
+      '<dl class="data" style="margin-bottom:0">' +
+      '<div><dt>Distancia al Sol</dt><dd>' + fmt(p.dist) + ' millones de km</dd></div>' +
+      '<div><dt>Diámetro</dt><dd>' + fmt(p.diam) + ' km</dd></div>' +
+      '<div><dt>Un día dura</dt><dd>' + p.day + '</dd></div>' +
+      '<div><dt>Un año dura</dt><dd>' + p.year + '</dd></div>' +
+      '<div><dt>Temperatura</dt><dd>' + p.temp + '</dd></div>' +
+      '<div><dt>Lunas</dt><dd>' + p.moons + '</dd></div>' +
+      '<div><dt>Anillos</dt><dd>' + RINGTXT[p.id] + '</dd></div></dl>' +
+      '<p class="fact">' + p.fact + '</p>' +
+      (p.moons !== '0' ? '<p class="note" style="margin-top:8px">El dibujo muestra solo algunas de sus lunas.</p>' : '') + '</div>';
+    Array.prototype.forEach.call(pickerEl.children, function (c) { c.setAttribute('aria-pressed', c.dataset.id === p.id ? 'true' : 'false'); });
+  }
+  P.forEach(function (p) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.dataset.id = p.id; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<i style="background:' + p.c + '"></i>' + p.n;
+    b.addEventListener('click', function () { showPlanet(p); });
+    pickerEl.appendChild(b);
+  });
+  showPlanet(P[2]);
+
+  /* ---------- Sala 3: tamaños ---------- */
+  var sizesEl = document.getElementById('sizes'), sizeNote = document.getElementById('sizeNote');
+  function renderSizes(mode) {
+    var list = mode === 'rock' ? P.slice(0, 4) : P;
+    var scale = mode === 'rock' ? 90 / 12742 : 120 / 139820;
+    sizesEl.innerHTML = '';
+    var boxH = Math.max.apply(null, list.map(function (p) { return Math.max(4, p.diam * scale) * 2.5; }));
+    list.forEach(function (p) {
+      var d = Math.max(4, p.diam * scale);
+      var el = document.createElement('div'); el.className = 'size';
+      el.innerHTML = '<div class="art" style="height:' + boxH.toFixed(0) + 'px">' + art(p, d * 2.5) + '</div><span>' + p.n + '</span><small>' + fmt(p.diam) + ' km</small>';
+      sizesEl.appendChild(el);
+    });
+    sizeNote.textContent = mode === 'rock'
+      ? 'Los cuatro planetas rocosos. La Tierra y Venus casi son gemelos en tamaño; Mercurio y Marte son mucho más pequeños. Las lunas se dibujan cerca para que se vean; en realidad están mucho más lejos.'
+      : 'Júpiter es unas 11 veces más ancho que la Tierra. El Sol, a esta escala, sería un círculo 10 veces más ancho que Júpiter. Los anillos de Saturno son enormes, pero muy delgados. Las lunas se dibujan cerca para que se vean; en realidad están mucho más lejos.';
+  }
+  function setScale(mode) {
+    document.getElementById('scaleAll').setAttribute('aria-pressed', mode === 'all');
+    document.getElementById('scaleRock').setAttribute('aria-pressed', mode === 'rock');
+    renderSizes(mode);
+  }
+  document.getElementById('scaleAll').addEventListener('click', function () { setScale('all'); });
+  document.getElementById('scaleRock').addEventListener('click', function () { setScale('rock'); });
+  setScale('all');
+
+  /* ---------- Sala 4: órbitas ---------- */
+  var cv = document.getElementById('orbit'), ctx = cv.getContext('2d');
+  var speedEl = document.getElementById('speed'), speedTxt = document.getElementById('speedTxt');
+  var playBtn = document.getElementById('playBtn'), lapsEl = document.getElementById('laps');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var playing = !reduce, t = 0, last = 0, W = 0, H = 0, dpr = 1, tick = 0;
+  playBtn.textContent = playing ? 'Pausar' : 'Seguir';
+  var lapEls = P.map(function (p) {
+    var d = document.createElement('div');
+    d.innerHTML = '<i style="background:' + p.c + '"></i>' + p.n + '<b>0</b>';
+    lapsEl.appendChild(d); return d.querySelector('b');
+  });
+  function speedLabel() {
+    var v = +speedEl.value;
+    speedTxt.textContent = 'Cada segundo pasan ' + fmt(v) + (v === 1 ? ' día' : ' días') + ' (la Tierra tarda ' + fmt(365.25 / v, 1) + ' s en dar una vuelta).';
+  }
+  speedEl.addEventListener('input', speedLabel); speedLabel();
+  playBtn.addEventListener('click', function () {
+    playing = !playing; playBtn.textContent = playing ? 'Pausar' : 'Seguir';
+    if (playing) { last = 0; requestAnimationFrame(frame); }
+  });
+  function resizeCanvas() {
+    var w = cv.parentElement.clientWidth - 16; if (w <= 0) return;
+    dpr = window.devicePixelRatio || 1;
+    W = w; H = Math.min(w, 460);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', function () { if (orbitRunning) resizeCanvas(); });
+  var view = 'all';
+  function maxDist() { return view === 'inner' ? 250 : 4495 * 1.02; }
+  function radius(p, rmax) { return rmax * p.dist / maxDist(); }
+  function setView(v) {
+    view = v;
+    document.getElementById('viewAll').setAttribute('aria-pressed', v === 'all');
+    document.getElementById('viewInner').setAttribute('aria-pressed', v === 'inner');
+    draw();
+  }
+  document.getElementById('viewAll').addEventListener('click', function () { setView('all'); });
+  document.getElementById('viewInner').addEventListener('click', function () { setView('inner'); });
+  function extras(p, x, y, size) {
+    var k = ART[p.id] || {};
+    if (k.ring === 'big') {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.32);
+      ctx.strokeStyle = '#e6d29a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(0, 0, size * 2.1, size * 0.7, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(168,151,109,.85)'; ctx.beginPath(); ctx.ellipse(0, 0, size * 1.6, size * 0.53, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else if (k.ring) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(k.tilt * Math.PI / 180);
+      ctx.strokeStyle = 'rgba(207,211,222,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, size * 1.9, size * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    var n = k.m ? k.m.length : 0;
+    ctx.fillStyle = '#cfd3de';
+    for (var i = 0; i < n; i++) {
+      var a = i * 2.2 + 0.9, d = size + 5 + i * 2.5;
+      ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function draw() {
+    if (!W) return;
+    ctx.clearRect(0, 0, W, H);
+    var cx = W / 2, cy = H / 2, rmax = Math.min(W, H) / 2 - 12;
+    ctx.lineWidth = 1; ctx.strokeStyle = '#26315c';
+    var shown = P.filter(function (p) { return view === 'all' || p.dist <= 250; });
+    shown.forEach(function (p) { ctx.beginPath(); ctx.arc(cx, cy, radius(p, rmax), 0, Math.PI * 2); ctx.stroke(); });
+    var sr = view === 'inner' ? 9 : 4;
+    var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, sr * 2);
+    g.addColorStop(0, '#fff1b8'); g.addColorStop(0.5, '#ffb627'); g.addColorStop(1, 'rgba(255,150,30,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, sr * 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffcf4a'; ctx.beginPath(); ctx.arc(cx, cy, sr, 0, Math.PI * 2); ctx.fill();
+    shown.forEach(function (p) {
+      var a = (t / p.days) * Math.PI * 2 - Math.PI / 2, r = radius(p, rmax);
+      var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      var size = (p.diam > 100000 ? 5 : p.diam > 40000 ? 4 : 2.6) * (view === 'inner' ? 1.25 : 1);
+      ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2); ctx.fill();
+      extras(p, x, y, size);
+      if (view === 'inner' || r > 26) { ctx.fillStyle = '#aab3d4'; ctx.font = '11px Nunito, system-ui, sans-serif'; var tw = ctx.measureText(p.n).width, lx = x + size + 4; if (lx + tw > W - 4) lx = x - size - 4 - tw; ctx.fillText(p.n, lx, y - size - 2); }
+    });
+  }
+  function updateLaps() {
+    P.forEach(function (p, i) { lapEls[i].textContent = fmt(Math.floor(t / p.days)); });
+    document.getElementById('elapsed').textContent = 'Han pasado ' + fmt(Math.floor(t)) + ' días, es decir ' + fmt(t / 365.25, 1) + ' años terrestres.';
+  }
+  function frame(ts) {
+    if (!orbitRunning) return;
+    if (playing) {
+      if (last) t += Math.min((ts - last) / 1000, 0.1) * (+speedEl.value);
+      last = ts; tick++;
+      draw(); if (tick % 6 === 0) updateLaps();
+      requestAnimationFrame(frame);
+    } else { last = 0; draw(); updateLaps(); }
+  }
+
+  /* ---------- Sala 5: gravedad ---------- */
+  var worlds = P.map(function (p) { return { id: p.id, n: p.n, c: p.c, g: p.g }; });
+  worlds.splice(3, 0, MOON);
+  worlds.sort(function (a, b) { return 0; });
+  var selWorld = 'marte', kgEl = document.getElementById('kg'), worldsEl = document.getElementById('worlds');
+  var verdictEl = document.getElementById('verdict'), barsEl = document.getElementById('bars');
+  worlds.forEach(function (w) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.dataset.id = w.id; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<i style="background:' + w.c + '"></i>' + w.n;
+    b.addEventListener('click', function () { selWorld = w.id; renderWeight(); });
+    worldsEl.appendChild(b);
+  });
+  function renderWeight() {
+    var kg = parseFloat(String(kgEl.value).replace(',', '.'));
+    if (!(kg > 0)) { verdictEl.textContent = 'Escribe un peso mayor que cero.'; barsEl.innerHTML = ''; return; }
+    if (kg > 200) kg = 200;
+    var maxG = 2.53, sel = worlds.filter(function (w) { return w.id === selWorld; })[0];
+    Array.prototype.forEach.call(worldsEl.children, function (c) { c.setAttribute('aria-pressed', c.dataset.id === selWorld ? 'true' : 'false'); });
+    var onSel = kg * sel.g;
+    var prep = sel.id === 'luna' ? 'En la ' : 'En ';
+    verdictEl.innerHTML = prep + sel.n + ' pesarías <em>' + fmt(onSel, 1) + ' kg</em>';
+    barsEl.innerHTML = '';
+    worlds.concat([{ id: 'tierra-ref', n: '', c: '', g: 0 }]).slice(0, worlds.length).forEach(function (w) {
+      var v = kg * w.g;
+      var row = document.createElement('div'); row.className = 'bar' + (w.id === selWorld ? ' sel' : '');
+      row.innerHTML = '<span>' + w.n + '</span><div class="track"><div class="fill" style="width:' + (w.g / maxG * 100).toFixed(1) + '%"></div></div><b>' + fmt(v, 1) + '</b>';
+      barsEl.appendChild(row);
+    });
+  }
+  kgEl.addEventListener('input', renderWeight);
+  renderWeight();
+
+  /* ---------- Retos extra ---------- */
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+  var CH = {
+    sol: { q: 'Si el Sol se apagara de repente, ¿cuándo lo notaríamos en la Tierra?', o: ['Al instante', 'Unos 8 minutos después', 'Un año después'], a: 1, w: 'La luz del Sol tarda unos 8 minutos en llegar hasta la Tierra.' },
+    tamanos: { q: '¿Cuántas Tierras caben dentro de Júpiter?', o: ['Unas 10', 'Exactamente 100', 'Más de mil'], a: 2, w: 'Júpiter es tan grande que dentro de él caben más de mil Tierras.' },
+    orbitas: { q: '¿Qué planeta tarda más en dar una vuelta al Sol?', o: ['Mercurio', 'Júpiter', 'Neptuno'], a: 2, w: 'Neptuno está tan lejos que tarda unos 165 años terrestres en dar una sola vuelta.' },
+    peso: { q: '¿En cuál de estos mundos pesarías menos?', o: ['Júpiter', 'Venus', 'La Luna'], a: 2, w: 'En la Luna la gravedad es la sexta parte de la de la Tierra, así que pesarías unas seis veces menos.' }
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.challenge'), function (box) {
+    var c = CH[box.dataset.ch], done = false;
+    box.innerHTML = '<h3>Reto de la sala</h3><p></p><div class="opts"></div><div class="res"></div>';
+    box.querySelector('p').textContent = c.q;
+    var opts = box.querySelector('.opts'), res = box.querySelector('.res');
+    c.o.forEach(function (txt, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = txt;
+      b.addEventListener('click', function () {
+        if (done) return; done = true;
+        Array.prototype.forEach.call(opts.children, function (x, j) { x.disabled = true; if (j === c.a) x.classList.add('ok'); else if (j === i) x.classList.add('bad'); });
+        res.innerHTML = '<div class="why" role="status"><b>' + (i === c.a ? '¡Correcto!' : 'Casi.') + '</b> ' + c.w + '</div>';
+      });
+      opts.appendChild(b);
+    });
+  });
+
+  var ordBtns = document.getElementById('ordBtns'), ordMsg = document.getElementById('ordMsg'), ordIdx = 0, ordErr = 0;
+  function startOrder() {
+    ordIdx = 0; ordErr = 0; ordBtns.innerHTML = ''; ordMsg.textContent = 'Empieza por el planeta más cercano al Sol.';
+    shuffle(P).forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pick'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<i style="background:' + p.c + '"></i>' + p.n;
+      b.addEventListener('click', function () {
+        if (b.disabled || ordIdx >= P.length) return;
+        if (P[ordIdx] === p) {
+          b.disabled = true; b.setAttribute('aria-pressed', 'true');
+          b.innerHTML = '<i style="background:' + p.c + '"></i>' + (ordIdx + 1) + '. ' + p.n;
+          ordIdx++;
+          if (ordIdx === P.length) ordMsg.textContent = ordErr === 0 ? '¡Orden perfecto, sin errores!' : '¡Lo lograste con ' + ordErr + (ordErr === 1 ? ' error!' : ' errores!');
+          else ordMsg.textContent = 'Muy bien. Faltan ' + (P.length - ordIdx) + '.';
+        } else { ordErr++; ordMsg.textContent = 'Ese no es el siguiente. Busca el más cercano al Sol entre los que faltan.'; }
+      });
+      ordBtns.appendChild(b);
+    });
+  }
+  document.getElementById('ordReset').addEventListener('click', startOrder);
+  startOrder();
+
+  var clsBox = document.getElementById('clsBox'), clsList = [], clsI = 0, clsScore = 0;
+  var TYPES = ['Rocoso', 'Gigante gaseoso', 'Gigante de hielo'];
+  function startCls() { clsList = shuffle(P); clsI = 0; clsScore = 0; renderCls(); }
+  function renderCls() {
+    if (clsI >= clsList.length) {
+      clsBox.innerHTML = '<h3>Reto 2 · ¿Qué tipo de planeta es?</h3><p class="score">' + clsScore + ' de ' + clsList.length + '</p><p>' + (clsScore === clsList.length ? '¡Todos bien!' : 'Repasa la ficha de cada planeta y vuelve a intentar.') + '</p><button type="button" class="btn" id="clsAgain">Jugar otra vez</button>';
+      document.getElementById('clsAgain').addEventListener('click', startCls); return;
+    }
+    var p = clsList[clsI], answered = false;
+    clsBox.innerHTML = '<h3>Reto 2 · ¿Qué tipo de planeta es?</h3><p class="qprog">Planeta ' + (clsI + 1) + ' de ' + clsList.length + '</p><p><span class="pick" style="cursor:default;display:inline-flex"><i style="background:' + p.c + '"></i>' + p.n + '</span></p><div class="opts"></div><div class="res"></div>';
+    var opts = clsBox.querySelector('.opts'), res = clsBox.querySelector('.res');
+    TYPES.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = t;
+      b.addEventListener('click', function () {
+        if (answered) return; answered = true;
+        var right = t === p.type; if (right) clsScore++;
+        Array.prototype.forEach.call(opts.children, function (x) { x.disabled = true; if (x.textContent === p.type) x.classList.add('ok'); else if (x === b) x.classList.add('bad'); });
+        res.innerHTML = '<div class="why" role="status"><b>' + (right ? '¡Correcto!' : 'Casi.') + '</b> ' + p.n + ': ' + p.type.toLowerCase() + '.</div><div class="controls"><button type="button" class="btn" id="clsNext">' + (clsI === clsList.length - 1 ? 'Ver resultado' : 'Siguiente') + '</button></div>';
+        document.getElementById('clsNext').addEventListener('click', function () { clsI++; renderCls(); });
+      });
+      opts.appendChild(b);
+    });
+  }
+  startCls();
+
+  /* ---------- Sala 6: preguntas ---------- */
+  var Q = [
+    { q: '¿Qué es el Sol?', o: ['Un planeta', 'Una estrella', 'Una luna'], a: 1, w: 'El Sol es una estrella, una bola gigante de gas que produce luz y calor.' },
+    { q: '¿De qué están hechos sobre todo los anillos de Saturno?', o: ['Hielo de agua', 'Hierro', 'Gas'], a: 0, w: 'Los anillos son sobre todo hielo de agua, con un poco de roca y polvo. No son de hierro ni de gas.' },
+    { q: '¿Cuánto tarda la Tierra en dar una vuelta completa al Sol?', o: ['365 días', '24 horas', '88 días'], a: 0, w: 'Una vuelta al Sol es un año, unos 365 días. Las 24 horas son lo que tarda en girar sobre sí misma.' },
+    { q: 'Si pesas 30 kg en la Tierra, ¿en cuál de estos mundos pesarías más?', o: ['Marte', 'Júpiter', 'La Luna'], a: 1, w: 'En Júpiter la gravedad es más del doble que en la Tierra, así que pesarías unos 76 kg.' },
+    { q: '¿En qué planeta un día dura más que un año?', o: ['Venus', 'Marte', 'Urano'], a: 0, w: 'Venus gira muy lento: un día dura 243 días terrestres y su año, 225.' },
+    { q: '¿Cuántos planetas tiene el sistema solar?', o: ['Nueve', 'Ocho', 'Siete'], a: 1, w: 'Son ocho: Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano y Neptuno.' }
+  ];
+  var quizEl = document.getElementById('quiz'), qi = 0, score = 0, answered = false;
+  function renderQ() {
+    if (qi >= Q.length) {
+      var msg = score === Q.length ? '¡Perfecto, astronauta!' : score >= 4 ? '¡Muy buen viaje!' : 'Buen intento. Repasa las salas y vuelve a probar.';
+      quizEl.innerHTML = '<p class="qprog">Resultado</p><p class="score">' + score + ' de ' + Q.length + '</p><p>' + msg + '</p><div class="controls"><button type="button" class="btn" id="again">Jugar otra vez</button></div>';
+      document.getElementById('again').addEventListener('click', function () { qi = 0; score = 0; renderQ(); });
+      return;
+    }
+    answered = false;
+    var q = Q[qi];
+    quizEl.innerHTML = '<p class="qprog">Pregunta ' + (qi + 1) + ' de ' + Q.length + '</p><h3 style="margin-top:6px"></h3><div class="opts"></div><div id="why"></div>';
+    quizEl.querySelector('h3').textContent = q.q;
+    var opts = quizEl.querySelector('.opts');
+    q.o.forEach(function (txt, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = txt;
+      b.addEventListener('click', function () {
+        if (answered) return; answered = true;
+        var right = i === q.a; if (right) score++;
+        Array.prototype.forEach.call(opts.children, function (c, j) { c.disabled = true; if (j === q.a) c.classList.add('ok'); else if (j === i) c.classList.add('bad'); });
+        var why = document.getElementById('why');
+        why.innerHTML = '<div class="why" role="status"><b>' + (right ? '¡Correcto!' : 'Casi.') + '</b> ' + q.w + '</div><div class="controls"><button type="button" class="btn" id="next">' + (qi === Q.length - 1 ? 'Ver resultado' : 'Siguiente') + '</button></div>';
+        document.getElementById('next').addEventListener('click', function () { qi++; renderQ(); });
+        document.getElementById('next').focus();
+      });
+      opts.appendChild(b);
+    });
+  }
+  renderQ();
+
+  go(location.hash.replace('#', '') || 'sol', true);
+})();
+</script>
+
+</body>
+</html>
